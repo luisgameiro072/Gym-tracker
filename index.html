@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#06090f" />
+  <title>IronLog — Treino, Nutrição &amp; Peso</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">IronLog</h1>
+          <p class="brand-subtitle" id="headerSubtitle">Treino · Macros · Peso</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="session-clock hidden" id="sessionClock" title="Tempo de treino">
+          <span class="pulse-dot"></span>
+          <span id="sessionClockText">00:00</span>
+        </div>
+        <button class="icon-btn" id="openBackupBtn" title="Backup / Exportar dados" aria-label="Backup de dados">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="main-content">
+      <!-- TAB 1: TREINAR -->
+      <section class="view active" id="view-train" aria-label="Treinar">
+        <div class="day-selector-wrap">
+          <div class="day-selector" id="daySelector"></div>
+        </div>
+
+        <div class="workout-summary-strip" id="workoutSummaryStrip"></div>
+
+        <div class="exercise-list" id="exerciseList"></div>
+
+        <div class="workout-footer-actions">
+          <button class="btn btn-secondary" id="resetSessionBtn">Limpar Sessão</button>
+          <button class="btn btn-primary btn-lg" id="finishWorkoutBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            Concluir Treino
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 2: NUTRIÇÃO -->
+      <section class="view" id="view-nutrition" aria-label="Nutrição e Macros">
+        <div class="section-header">
+          <h2>Nutrição &amp; Macros</h2>
+          <p class="muted">Regista as tuas refeições manualmente, por pesquisa ou com a câmara.</p>
+        </div>
+        <div id="nutritionContent"></div>
+      </section>
+
+      <!-- TAB 3: PESO CORPORAL -->
+      <section class="view" id="view-weight" aria-label="Peso Corporal">
+        <div class="section-header">
+          <h2>Peso Corporal</h2>
+          <p class="muted">Acompanha a média de 7 dias para medir ganhos reais sem ruído diário.</p>
+        </div>
+        <div id="weightContent"></div>
+      </section>
+
+      <!-- TAB 4: PROGRESSO & HISTÓRICO -->
+      <section class="view" id="view-progress" aria-label="Progresso e Histórico">
+        <div class="section-header">
+          <h2>Progresso no Ginásio</h2>
+          <p class="muted">Evolução das tuas cargas, recordes pessoais e histórico de sessões.</p>
+        </div>
+
+        <div class="subtab-bar">
+          <div class="segmented segmented-full" id="progressSubTabs">
+            <button class="seg-btn active" data-subtab="loads">Evolução de Cargas</button>
+            <button class="seg-btn" data-subtab="history">Histórico de Treinos</button>
+          </div>
+        </div>
+
+        <!-- Subtab: Cargas -->
+        <div id="subtab-loads">
+          <div class="card filter-card">
+            <label class="field-label" for="progressExerciseSelect">Exercício</label>
+            <select id="progressExerciseSelect" class="select-input"></select>
+          </div>
+
+          <div class="stats-grid" id="progressStatsGrid"></div>
+
+          <div class="card chart-card">
+            <div class="card-header-row">
+              <h3>Gráfico de Evolução</h3>
+              <div class="segmented" id="chartMetricToggle">
+                <button class="seg-btn active" data-metric="maxWeight">Carga Máx</button>
+                <button class="seg-btn" data-metric="est1rm">1RM Est.</button>
+                <button class="seg-btn" data-metric="volume">Volume</button>
+              </div>
+            </div>
+            <div class="chart-container" id="progressChart"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Registos deste Exercício</h3>
+            <div id="exerciseHistoryTable"></div>
+          </div>
+        </div>
+
+        <!-- Subtab: Histórico -->
+        <div id="subtab-history" class="hidden">
+          <div class="stats-grid" id="historyOverviewStats"></div>
+          <div class="history-list" id="historyList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: PLANO -->
+      <section class="view" id="view-plan" aria-label="Gerir Plano">
+        <div class="section-header">
+          <h2>Gerir Plano de Treino</h2>
+          <p class="muted">Adiciona, edita ou remove exercícios do teu plano.</p>
+        </div>
+        <div class="day-selector-wrap">
+          <div class="day-selector" id="planDaySelector"></div>
+        </div>
+        <div class="plan-actions-row">
+          <button class="btn btn-primary" id="addExerciseBtn">+ Adicionar Exercício</button>
+          <button class="btn btn-ghost" id="restoreDefaultPlanBtn">Repor Plano Padrão</button>
+        </div>
+        <div class="plan-exercise-list" id="planExerciseList"></div>
+      </section>
+    </main>
+
+    <!-- Floating Rest Timer Bar -->
+    <div class="rest-timer-bar hidden" id="restTimerBar" role="region" aria-label="Temporizador de descanso">
+      <div class="rest-timer-progress" id="restTimerProgress"></div>
+      <div class="rest-timer-content">
+        <div class="rest-timer-left">
+          <span class="rest-label">Descanso</span>
+          <strong class="rest-time" id="restTimerDisplay">01:30</strong>
+        </div>
+        <div class="rest-timer-controls">
+          <button class="timer-chip" id="timerSubBtn">-15s</button>
+          <button class="timer-chip" id="timerAddBtn">+15s</button>
+          <button class="timer-chip timer-chip-danger" id="timerSkipBtn">Pular</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Navigation (5 Tabs) -->
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <button class="nav-btn active" data-view="train">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11" />
+        </svg>
+        <span>Treinar</span>
+      </button>
+      <button class="nav-btn" data-view="nutrition">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z" />
+          <circle cx="12" cy="9" r="2.5" />
+        </svg>
+        <span>Nutrição</span>
+      </button>
+      <button class="nav-btn" data-view="weight">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <path d="M7 10a5 5 0 0 1 10 0" />
+          <line x1="12" y1="10" x2="14.5" y2="7.5" />
+        </svg>
+        <span>Peso</span>
+      </button>
+      <button class="nav-btn" data-view="progress">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        </svg>
+        <span>Progresso</span>
+      </button>
+      <button class="nav-btn" data-view="plan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+        </svg>
+        <span>Plano</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal: Add / Edit Exercise -->
+  <div class="modal-backdrop hidden" id="exerciseModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="exerciseModalTitle">
+      <div class="modal-header">
+        <h3 id="exerciseModalTitle">Adicionar Exercício</h3>
+        <button class="icon-btn" id="closeExerciseModal" aria-label="Fechar">&times;</button>
+      </div>
+      <form id="exerciseForm" class="modal-body">
+        <input type="hidden" id="exFormId" />
+        <div class="form-group">
+          <label class="field-label" for="exFormName">Nome do Exercício</label>
+          <input type="text" id="exFormName" class="text-input" placeholder="Ex.: Supino Reto com Barra" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="field-label" for="exFormSets">Séries</label>
+            <input type="number" id="exFormSets" class="text-input" min="1" max="10" value="3" required />
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="exFormRepMin">Reps Mín.</label>
+            <input type="number" id="exFormRepMin" class="text-input" min="1" max="50" value="8" required />
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="exFormRepMax">Reps Máx.</label>
+            <input type="number" id="exFormRepMax" class="text-input" min="1" max="50" value="12" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="field-label" for="exFormRest">Descanso (seg)</label>
+            <input type="number" id="exFormRest" class="text-input" min="15" max="300" step="15" value="90" required />
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="exFormMuscle">Grupo Muscular</label>
+            <select id="exFormMuscle" class="select-input">
+              <option value="Peito">Peito</option>
+              <option value="Costas">Costas</option>
+              <option value="Ombros">Ombros</option>
+              <option value="Quadríceps">Quadríceps</option>
+              <option value="Isquiotibiais">Isquiotibiais</option>
+              <option value="Glúteos">Glúteos</option>
+              <option value="Bíceps">Bíceps</option>
+              <option value="Tríceps">Tríceps</option>
+              <option value="Gémeos">Gémeos</option>
+              <option value="Core">Core</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="exFormNote">Nota (opcional)</label>
+          <input type="text" id="exFormNote" class="text-input" placeholder="Ex.: Em supersérie / Pausa 1s em baixo" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelExerciseModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Food (Search + Manual + Portion Confirm) -->
+  <div class="modal-backdrop hidden" id="foodModal">
+    <div class="modal modal-tall" role="dialog" aria-modal="true" aria-labelledby="foodModalTitle">
+      <div class="modal-header">
+        <h3 id="foodModalTitle">Adicionar Alimento</h3>
+        <button class="icon-btn" id="closeFoodModal" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="field-label" for="foodMealSelect">Refeição</label>
+          <select id="foodMealSelect" class="select-input">
+            <option value="breakfast">☀️ Pequeno-almoço</option>
+            <option value="lunch">🍽️ Almoço</option>
+            <option value="dinner">🌙 Jantar</option>
+            <option value="snacks">⚡ Snacks / Pós-treino</option>
+          </select>
+        </div>
+
+        <div class="segmented segmented-full" id="foodModalTabs" style="margin-bottom:14px;">
+          <button type="button" class="seg-btn active" data-tab="search">Pesquisar</button>
+          <button type="button" class="seg-btn" data-tab="manual">Manual / Criar</button>
+        </div>
+
+        <!-- Pane 1: Search -->
+        <div id="foodSearchPane">
+          <div class="search-row">
+            <input type="text" id="foodSearchInput" class="text-input" placeholder="Ex.: Frango, Skyr, Arroz, Aveia..." />
+            <button type="button" class="btn btn-secondary" id="searchOnlineFoodBtn">Online PT</button>
+          </div>
+          <div class="food-results-list" id="foodSearchResults"></div>
+        </div>
+
+        <!-- Pane 2: Manual -->
+        <div id="foodManualPane" class="hidden">
+        <form id="manualFoodForm">
+          <div class="form-group">
+            <label class="field-label" for="manFoodName">Nome do Alimento</label>
+            <input type="text" id="manFoodName" class="text-input" placeholder="Ex.: Iogurte Proteico Milbona" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="manFoodGrams">Quantidade (g)</label>
+              <input type="number" id="manFoodGrams" class="text-input" min="1" value="100" required />
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="manFoodKcal">Calorias (kcal)</label>
+              <input type="number" step="0.1" id="manFoodKcal" class="text-input" placeholder="0" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="manFoodProtein">Proteína (g)</label>
+              <input type="number" step="0.1" id="manFoodProtein" class="text-input" placeholder="0" required />
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="manFoodCarbs">Hidratos (g)</label>
+              <input type="number" step="0.1" id="manFoodCarbs" class="text-input" placeholder="0" required />
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="manFoodFat">Gordura (g)</label>
+              <input type="number" step="0.1" id="manFoodFat" class="text-input" placeholder="0" required />
+            </div>
+          </div>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="manFoodPer100" checked />
+            <span>Os valores acima são <strong>por 100g</strong> (desmarca se forem pela porção total)</span>
+          </label>
+          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:14px;">Adicionar &amp; Guardar</button>
+        </form>
+        </div>
+
+        <!-- Pane 3: Portion Confirm -->
+        <div id="foodConfirmPane" class="hidden">
+          <div class="confirm-food-header">
+            <h4 id="foodConfirmName"></h4>
+            <p class="muted" id="foodConfirmBrand"></p>
+          </div>
+          <div class="form-group" style="margin-top:12px;">
+            <label class="field-label" for="foodConfirmGrams">Quantidade (gramas / ml)</label>
+            <input type="number" inputmode="decimal" min="1" step="1" id="foodConfirmGrams" class="text-input" value="100" />
+            <div class="quick-grams-row" id="foodQuickGrams">
+              <button type="button" class="timer-chip" data-g="50">50g</button>
+              <button type="button" class="timer-chip" data-g="100">100g</button>
+              <button type="button" class="timer-chip" data-g="150">150g</button>
+              <button type="button" class="timer-chip" data-g="200">200g</button>
+              <button type="button" class="timer-chip" data-g="serving">1 Porção</button>
+            </div>
+          </div>
+          <div class="confirm-macros-grid" id="foodConfirmPreview"></div>
+          <div class="modal-footer" style="margin-top:16px;">
+            <button type="button" class="btn btn-secondary" id="foodConfirmBackBtn">Voltar</button>
+            <button type="button" class="btn btn-primary" id="foodConfirmAddBtn">Adicionar à Refeição</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Camera Food Scanner (Barcode + AI Photo) -->
+  <div class="modal-backdrop hidden" id="scannerModal">
+    <div class="modal modal-tall" role="dialog" aria-modal="true" aria-labelledby="scannerModalTitle">
+      <div class="modal-header">
+        <h3 id="scannerModalTitle">📷 Scan de Alimentos</h3>
+        <button class="icon-btn" id="closeScannerModal" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="field-label" for="scannerMealSelect">Adicionar à Refeição</label>
+          <select id="scannerMealSelect" class="select-input">
+            <option value="breakfast">☀️ Pequeno-almoço</option>
+            <option value="lunch">🍽️ Almoço</option>
+            <option value="dinner">🌙 Jantar</option>
+            <option value="snacks">⚡ Snacks / Pós-treino</option>
+          </select>
+        </div>
+
+        <div class="segmented segmented-full" id="scannerModeTabs" style="margin-bottom:14px;">
+          <button type="button" class="seg-btn active" data-mode="barcode">Código de Barras</button>
+          <button type="button" class="seg-btn" data-mode="photo">Foto Prato / Rótulo (IA)</button>
+        </div>
+
+        <!-- Mode A: Barcode -->
+        <div id="scannerBarcodePane">
+          <div class="scanner-viewport" id="scannerViewport">
+            <video id="scannerVideo" class="scanner-video" playsinline muted></video>
+            <div id="html5QrRegion" class="hidden"></div>
+            <div class="scanner-overlay" aria-hidden="true">
+              <div class="scan-box">
+                <div class="scan-laser"></div>
+              </div>
+            </div>
+          </div>
+          <p class="scanner-status" id="scannerStatus">Aponta a câmara para o código de barras...</p>
+
+          <label class="btn btn-secondary file-upload-btn" style="width:100%;margin-top:10px;">
+            📷 Tirar Foto ao Código de Barras
+            <input type="file" id="barcodePhotoInput" accept="image/*" capture="environment" hidden />
+          </label>
+
+          <div class="manual-barcode-row">
+            <input type="text" inputmode="numeric" id="manualBarcodeInput" class="text-input" placeholder="Ou digita o código EAN (ex.: 560...)" />
+            <button type="button" class="btn btn-primary" id="manualBarcodeBtn">Procurar</button>
+          </div>
+        </div>
+
+        <!-- Mode B: AI Photo -->
+        <div id="scannerPhotoPane" class="hidden">
+          <p class="muted" style="margin-bottom:12px;">
+            Tira foto a um prato de comida ou tabela nutricional para estimar macros automaticamente com Gemini IA.
+          </p>
+
+          <label class="btn btn-primary file-upload-btn" style="width:100%;">
+            📷 Abrir Câmara / Escolher Foto
+            <input type="file" id="aiFoodPhotoInput" accept="image/*" capture="environment" hidden />
+          </label>
+
+          <div id="aiPhotoPreviewWrap" class="hidden" style="margin-top:12px;">
+            <img id="aiPhotoPreviewImg" class="ai-photo-preview" alt="Pré-visualização do alimento" />
+            <button type="button" class="btn btn-primary" id="analyzeAiPhotoBtn" style="width:100%;margin-top:10px;">
+              ✨ Analisar Foto com IA
+            </button>
+          </div>
+
+          <div id="aiResultsContainer" style="margin-top:12px;"></div>
+
+          <details class="api-key-box">
+            <summary>Configurar Chave Gemini API (guardada só no dispositivo)</summary>
+            <div class="form-group" style="margin-top:10px;margin-bottom:0;">
+              <input type="password" id="geminiApiKeyInput" class="text-input" placeholder="AIza..." />
+              <p class="muted" style="margin-top:6px;font-size:0.75rem;">
+                Opcional (só necessária para análise de fotos de pratos). O scanner de código de barras é 100% gratuito sem chave.
+              </p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Macro Goals & Calculator -->
+  <div class="modal-backdrop hidden" id="macroGoalsModal">
+    <div class="modal modal-tall" role="dialog" aria-modal="true" aria-labelledby="macroGoalsTitle">
+      <div class="modal-header">
+        <h3 id="macroGoalsTitle">Metas Diárias de Macros</h3>
+        <button class="icon-btn" id="closeMacroGoalsModal" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="calc-box">
+          <div class="calc-box-title">Calculadora Rápida pelo teu Peso</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="calcWeightInput">Peso (kg)</label>
+              <input type="number" step="0.1" id="calcWeightInput" class="text-input" placeholder="Ex.: 75" />
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="calcGoalMode">Objetivo</label>
+              <select id="calcGoalMode" class="select-input">
+                <option value="bulk">Hipertrofia (+12%)</option>
+                <option value="maintain">Manutenção</option>
+                <option value="cut">Definição (-16%)</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary" id="autoCalcMacrosBtn" style="width:100%;">
+            Calcular Metas Sugeridas
+          </button>
+        </div>
+
+        <form id="macroGoalsForm" style="margin-top:14px;">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="goalCaloriesInput">Calorias (kcal)</label>
+              <input type="number" id="goalCaloriesInput" class="text-input" required />
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="goalProteinInput">Proteína (g)</label>
+              <input type="number" id="goalProteinInput" class="text-input" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label" for="goalCarbsInput">Hidratos (g)</label>
+              <input type="number" id="goalCarbsInput" class="text-input" required />
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="goalFatInput">Gordura (g)</label>
+              <input type="number" id="goalFatInput" class="text-input" required />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="cancelMacroGoalsBtn">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar Metas</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Backup / Export / Import -->
+  <div class="modal-backdrop hidden" id="backupModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+      <div class="modal-header">
+        <h3 id="backupModalTitle">Backup &amp; Dados</h3>
+        <button class="icon-btn" id="closeBackupModal" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">Exporta todos os teus dados (treinos, cargas, nutrição, alimentos e peso corporal) num único ficheiro JSON para guardar cópia ou passar para o telemóvel.</p>
+        <div class="backup-actions">
+          <button class="btn btn-primary" id="exportDataBtn">Exportar Backup Completo (.json)</button>
+          <label class="btn btn-secondary file-upload-btn">
+            Importar Backup (.json)
+            <input type="file" id="importDataInput" accept=".json,application/json" hidden />
+          </label>
+        </div>
+        <hr class="divider" />
+        <button class="btn btn-danger-outline" id="clearAllHistoryBtn">Apagar Todo o Histórico de Treinos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="bodyweight.js"></script>
+  <script src="nutrition.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
